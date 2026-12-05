@@ -7,8 +7,10 @@ RUN git clone https://github.com/MagicMirrorOrg/MagicMirror
 WORKDIR /repos/MagicMirror
 
 RUN npm run install-mm
-# Upstream's lockfile can lag patched releases that Trivy flags; move these within their semver ranges
-RUN npm update --no-audit --no-fund --omit=dev body-parser undici electron systeminformation
+# Upstream's lockfile can lag patched releases that Trivy flags; move these within their semver ranges.
+# engine.io pins ws to ~8.21.0, below the 8.23.0 fix, so ws needs an override (same major, same API)
+RUN npm pkg set 'overrides.ws=^8.23.0' && \
+    npm update --no-audit --no-fund --omit=dev body-parser undici electron systeminformation cross-spawn engine.io ws
 RUN cp ./config/config.js.sample ./config/config.js
 RUN sed -i "s|8080|8082|g" ./config/config.js
 RUN sed -i 's|\["127\.0\.0\.1", "::ffff:127\.0\.0\.1", "::1"\]|\[\]|g' ./config/config.js
