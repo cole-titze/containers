@@ -1,6 +1,7 @@
 name: Security Scan
 
-# Weekly Trivy scan of magic-mirror (deployed on the cluster).
+# Weekly Trivy scan of the images that run somewhere: magic-mirror (cluster, arm64)
+# and qrl-miner (desktop, amd64). Each is scanned natively on its own arch.
 # Same setup as nhl-odds' security-scan.yml; bump the action SHA and TRIVY_VERSION together.
 on:
   schedule:
@@ -13,11 +14,20 @@ env:
 
 jobs:
   scan:
-    # The cluster runs arm64, so scan the arm64 image natively
-    runs-on: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: magic-mirror
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+          - image: qrl-miner
+            platform: linux/amd64
+            runner: ubuntu-latest
     steps:
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
@@ -26,13 +36,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Scan image
+      - name: Scan ${{ matrix.image }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
-          TRIVY_PLATFORM: linux/arm64
+          TRIVY_PLATFORM: ${{ matrix.platform }}
         with:
           version: ${{ env.TRIVY_VERSION }}
-          image-ref: ghcr.io/${{ github.repository_owner }}/containers/magic-mirror:latest
+          image-ref: ghcr.io/${{ github.repository_owner }}/containers/${{ matrix.image }}:latest
           format: table
           exit-code: 1
           severity: CRITICAL,HIGH
