@@ -44,5 +44,9 @@ jobs:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: ghcr.io/${{ github.repository_owner }}/containers/${{ matrix.image }}:latest
           format: table
+          # Monitor only: this runs apart from the build and blocks nothing. A red run
+          # means a rebuild would pick up a fix (unfixed CVEs are ignored, so it stays
+          # green when there's nothing to do): rerun the image's publish workflow or wait for Friday.
           exit-code: 1
+          ignore-unfixed: true
           severity: CRITICAL,HIGH
